@@ -23,56 +23,89 @@
 //   3. หลังเรียนช่วง F: ย้าย useEffect จากข้อ 1 ไปไว้ที่ src/hooks/useDocumentTitle.ts
 
 import { useState } from "react";
+import { AddForm } from "./components/AddForm";
 import { EquipmentList } from "./components/EquipmentList";
 import { loadItems, saveItems } from "./data/store";
-import { borrowItem, listAvailable, removeItem, returnItem } from "./domain/borrowRules";
+import { addItem, borrowItem, listAvailable, removeItem, returnItem } from "./domain/borrowRules";
+import { useDocumentTitle } from "./hooks/useDocumentTitle";
 import type { Equipment } from "./types";
 
 // ผู้ยืมของแอปนี้ ลบ // ข้างหน้าเมื่อเริ่ม CP2
 const USER_ID = "ก้อง";
 
-
 export default function App() {
-  // const items = loadItems();
-  const [items, setItems] = useState<Equipment[]>(loadItems)
+  const [items, setItems] = useState<Equipment[]>(loadItems);
+  const [message, setMessage] = useState("");
+  const [open, setOpen] = useState(true);
 
-  // - เขียน handleBorrow, handleReturn, handleRemove
-  // แต่ละตัว: เรียกกฎจาก borrowRules.ts ได้ array ใหม่ → setItems → saveItems
+  const freeCount = listAvailable(items).length;
+  useDocumentTitle(`ว่าง ${freeCount} ชิ้น`);
 
-  function handleBorrow(id: number) {
-    // export function borrowItem(items: readonly Equipment[], id: number, userId: string): Equipment[] {
-    const next = borrowItem(items, id, USER_ID) 
-    setItems(next)
-    saveItems(next)
+  function handleBorrow(id: number): void {
+    try {
+      const next = borrowItem(items, id, USER_ID);
+      setItems(next);
+      saveItems(next);
+      setMessage("");
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : String(err));
+    }
   }
 
-  function handleReturn(id: number) {
-    // export function returnItem(items: readonly Equipment[], id: number): Equipment[] {
-    const next = returnItem(items, id) 
-    setItems(next)
-    saveItems(next)
+  function handleReturn(id: number): void {
+    try {
+      const next = returnItem(items, id);
+      setItems(next);
+      saveItems(next);
+      setMessage("");
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : String(err));
+    }
   }
 
-  function handleRemove(id: number) {
-    // export function removeItem(items: readonly Equipment[], id: number): Equipment[] {
-    const next = removeItem(items, id) 
-    setItems(next)
-    saveItems(next)
+  function handleRemove(id: number): void {
+    const next = removeItem(items, id);
+    setItems(next);
+    saveItems(next);
+    setMessage("");
+  }
+
+  function handleAdd(name: string): boolean {
+    try {
+      const next = addItem(items, name);
+      setItems(next);
+      saveItems(next);
+      setMessage("");
+      return true;
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : String(err));
+      return false;
+    }
   }
 
   return (
     <main>
       <h1>ระบบยืม-คืนอุปกรณ์</h1>
-      <p>มีอุปกรณ์ {items.length} รายการ · ว่าง {listAvailable(items).length} </p>
+      <p>
+        มีอุปกรณ์ {items.length} รายการ · ว่าง {freeCount}
+      </p>
 
-      <EquipmentList 
-      items={items} 
-      onBorrow={handleBorrow}
-      onReturn={handleReturn}
-      onRemove={handleRemove}
+      <p>
+        <button type="button" onClick={() => setOpen((prev) => !prev)}>
+          {open ? "ซ่อนฟอร์ม" : "เปิดฟอร์ม"}
+        </button>
+      </p>
+
+      {open && <AddForm onAdd={handleAdd} />}
+
+      {message !== "" && <p role="alert">{message}</p>}
+
+      <EquipmentList
+        items={items}
+        onBorrow={handleBorrow}
+        onReturn={handleReturn}
+        onRemove={handleRemove}
       />
-
-      <button>ลบทุกแถว</button>
     </main>
   );
 }
