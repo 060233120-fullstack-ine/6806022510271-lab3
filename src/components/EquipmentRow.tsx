@@ -21,23 +21,24 @@ interface RowProps {
 }
 
 export function EquipmentRow({ item, onBorrow, onReturn, onRemove }: RowProps) {
-  const item_status = item.status === "borrowed";
+  const isAvailable = item.status === "available";
   return (
-    <li className={item_status ? "row free" : "row busy"} >
-      {item.name} : {item.status === "available" ? "ว่าง" : item.borrowedBy}
-      
-      {item_status ? (
-        // Borrowed
-        <button onClick={() => onBorrow(item.id)}>ยืม</button>
+    <li className={isAvailable ? "row free" : "row busy"}>
+      <span>
+        {item.name} · {isAvailable ? "ว่าง" : `${item.borrowedBy ?? ""}ยืม`}
+      </span>
+      {isAvailable ? (
+        <button type="button" onClick={() => onBorrow(item.id)}>
+          ยืม
+        </button>
       ) : (
-        // Return
-        <button onClick={() => onReturn(item.id)}>คืน</button>
+        <button type="button" onClick={() => onReturn(item.id)}>
+          คืน
+        </button>
       )}
-      
-      {/* Remove */}
-      <button onClick={() => onRemove(item.id)}>
+      <button type="button" onClick={() => onRemove(item.id)}>
         ลบ
       </button>
     </li>
-  )
+  );
 }
